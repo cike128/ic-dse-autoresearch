@@ -1,0 +1,29 @@
+# Fill in more Pareto points: intermediate widths
+{"arch":0,"taps":8,"dw":4,"cw":4,"ow":8,"symm":0,"reg_in":0,"reg_out":0}
+{"arch":0,"taps":8,"dw":4,"cw":4,"ow":8,"symm":1,"reg_in":0,"reg_out":0}
+{"arch":0,"taps":4,"dw":4,"cw":4,"ow":8,"symm":1,"reg_in":1,"reg_out":0}
+{"arch":0,"taps":4,"dw":4,"cw":4,"ow":8,"symm":1,"reg_in":0,"reg_out":1}
+{"arch":0,"taps":4,"dw":4,"cw":4,"ow":8,"symm":1,"reg_in":1,"reg_out":1}
+# Transposed larger configs for delay comparison
+{"arch":1,"taps":4,"dw":16,"cw":16,"ow":32,"symm":0,"reg_in":0,"reg_out":0}
+{"arch":1,"taps":4,"dw":16,"cw":8,"ow":24,"symm":0,"reg_in":0,"reg_out":0}
+{"arch":1,"taps":4,"dw":8,"cw":8,"ow":16,"symm":0,"reg_in":0,"reg_out":0}
+# taps=12 for middle ground
+{"arch":0,"taps":12,"dw":8,"cw":8,"ow":16,"symm":0,"reg_in":0,"reg_out":0}
+{"arch":0,"taps":12,"dw":8,"cw":8,"ow":16,"symm":1,"reg_in":0,"reg_out":0}
+{"arch":1,"taps":12,"dw":8,"cw":8,"ow":16,"symm":0,"reg_in":0,"reg_out":0}
+{"arch":0,"taps":12,"dw":4,"cw":4,"ow":8,"symm":1,"reg_in":0,"reg_out":0}
+{"arch":1,"taps":12,"dw":4,"cw":4,"ow":8,"symm":0,"reg_in":0,"reg_out":0}
+{"arch":0,"taps":12,"dw":16,"cw":16,"ow":32,"symm":1,"reg_in":0,"reg_out":0}
+{"arch":1,"taps":12,"dw":16,"cw":16,"ow":32,"symm":0,"reg_in":0,"reg_out":0}
+# odd widths for density
+{"arch":0,"taps":8,"dw":6,"cw":6,"ow":12,"symm":1,"reg_in":0,"reg_out":0}
+{"arch":1,"taps":8,"dw":6,"cw":6,"ow":12,"symm":0,"reg_in":0,"reg_out":0}
+{"arch":0,"taps":8,"dw":10,"cw":10,"ow":20,"symm":1,"reg_in":0,"reg_out":0}
+{"arch":1,"taps":8,"dw":10,"cw":10,"ow":20,"symm":0,"reg_in":0,"reg_out":0}
+{"arch":0,"taps":16,"dw":8,"cw":4,"ow":12,"symm":1,"reg_in":0,"reg_out":0}
+{"arch":0,"taps":16,"dw":4,"cw":8,"ow":12,"symm":1,"reg_in":0,"reg_out":0}
+{"arch":0,"taps":16,"dw":12,"cw":8,"ow":20,"symm":1,"reg_in":0,"reg_out":0}
+{"arch":1,"taps":16,"dw":12,"cw":8,"ow":20,"symm":0,"reg_in":0,"reg_out":0}
+{"arch":0,"taps":16,"dw":8,"cw":12,"ow":20,"symm":1,"reg_in":0,"reg_out":0}
+{"arch":1,"taps":16,"dw":8,"cw":12,"ow":20,"symm":0,"reg_in":0,"reg_out":0}

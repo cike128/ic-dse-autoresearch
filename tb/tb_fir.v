@@ -1,13 +1,8 @@
 //============================================================================
 // Self-Checking Testbench for Parameterized FIR Filter
 //
-// Verification strategy: Impulse Response Test
-//   1. Apply unit impulse (data_i = 1, then 0s)
-//   2. Expected output = coefficient sequence: h[0], h[1], ..., h[TAPS-1]
-//   3. Auto-detect pipeline latency, compare outputs
-//   4. Print PASS / FAIL with error details
-//
-// Parameters are passed via iverilog -P flags from evaluate.py
+// Coefficients are now driven through ports (not hardcoded in RTL).
+// TB generates triangular window coefficients and feeds them to the DUT.
 //============================================================================
 
 `timescale 1ns / 1ps
@@ -24,7 +19,7 @@ module tb_fir;
     parameter REG_IN  = 0;
     parameter REG_OUT = 0;
 
-    // ---------- Coefficient function (must match RTL) ----------
+    // ---------- Expected coefficient (triangular window) ----------
     function signed [CW-1:0] expected_coeff;
         input integer k;
         begin
@@ -40,6 +35,7 @@ module tb_fir;
     reg                    rst_n;
     reg                    valid_i;
     reg  signed [DW-1:0]   data_i;
+    reg  [TAPS*CW-1:0]    coeff_flat;
     wire                   valid_o;
     wire signed [OW-1:0]   data_o;
 
@@ -54,17 +50,27 @@ module tb_fir;
         .REG_IN  (REG_IN),
         .REG_OUT (REG_OUT)
     ) dut (
-        .clk     (clk),
-        .rst_n   (rst_n),
-        .valid_i (valid_i),
-        .data_i  (data_i),
-        .valid_o (valid_o),
-        .data_o  (data_o)
+        .clk        (clk),
+        .rst_n      (rst_n),
+        .valid_i    (valid_i),
+        .data_i     (data_i),
+        .coeff_flat (coeff_flat),
+        .valid_o    (valid_o),
+        .data_o     (data_o)
     );
 
     // ---------- Clock generation (100 MHz) ----------
     initial clk = 0;
     always #5 clk = ~clk;
+
+    // ---------- Drive coefficients ----------
+    integer ci;
+    initial begin
+        coeff_flat = {TAPS*CW{1'b0}};
+        for (ci = 0; ci < TAPS; ci = ci + 1) begin
+            coeff_flat[ci*CW +: CW] = expected_coeff(ci);
+        end
+    end
 
     // ---------- Output capture ----------
     localparam MAX_SAMPLES = 64;
@@ -85,46 +91,38 @@ module tb_fir;
     reg signed [OW-1:0] expected_val;
 
     initial begin
-        // Optional waveform dump
         $dumpfile("build/fir_waves.vcd");
         $dumpvars(0, tb_fir);
 
-        // Initialize
         rst_n   = 0;
         valid_i = 0;
         data_i  = 0;
         cap_idx = 0;
         err_count = 0;
 
-        // Reset (drive on negedge to avoid race conditions)
         repeat (10) @(negedge clk);
         rst_n = 1;
         repeat (5) @(negedge clk);
 
-        // ---- Impulse Response Test ----
-        // Send unit impulse: data=1 for one cycle, then data=0
-        // Drive on falling edge → stable before rising edge
+        // Impulse: data=1 for one cycle, then 0
         @(negedge clk);
         valid_i = 1;
-        data_i  = {{(DW-1){1'b0}}, 1'b1};  // = +1 in signed DW-bit
+        data_i  = {{(DW-1){1'b0}}, 1'b1};
 
         @(negedge clk);
-        data_i  = {DW{1'b0}};               // = 0
+        data_i  = {DW{1'b0}};
 
-        // Continue feeding zeros for enough cycles
         repeat (TAPS + REG_IN + REG_OUT + 20) @(negedge clk);
         valid_i = 0;
 
-        // Wait for pipeline drain
         repeat (10) @(posedge clk);
 
-        // ---- Verify captured outputs ----
+        // Verify
         $display("--------------------------------------------");
         $display("FIR DSE Test: ARCH=%0d TAPS=%0d DW=%0d CW=%0d OW=%0d SYMM=%0d REG_IN=%0d REG_OUT=%0d",
                  ARCH, TAPS, DW, CW, OW, SYMM, REG_IN, REG_OUT);
         $display("Captured %0d output samples", cap_idx);
 
-        // Find first non-zero output (detect actual latency)
         first_nonzero = -1;
         for (i = 0; i < cap_idx; i = i + 1) begin
             if (captured[i] !== 0 && first_nonzero == -1)
@@ -137,7 +135,6 @@ module tb_fir;
         end else begin
             $display("First non-zero output at sample %0d (latency)", first_nonzero);
 
-            // Check TAPS outputs starting from first_nonzero
             for (i = 0; i < TAPS; i = i + 1) begin
                 if ((first_nonzero + i) < cap_idx) begin
                     expected_val = expected_coeff(i);
@@ -152,7 +149,6 @@ module tb_fir;
                 end
             end
 
-            // Check that outputs after impulse response are zero
             for (i = TAPS; i < TAPS + 4; i = i + 1) begin
                 if ((first_nonzero + i) < cap_idx) begin
                     if (captured[first_nonzero + i] !== 0) begin
@@ -164,7 +160,6 @@ module tb_fir;
             end
         end
 
-        // ---- Summary ----
         $display("--------------------------------------------");
         if (err_count == 0)
             $display("PASS");

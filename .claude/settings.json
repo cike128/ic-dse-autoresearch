@@ -1,0 +1,17 @@
+{
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Write|Edit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "jq -r '.tool_input.file_path // .tool_response.filePath' | { read -r f; case \"$f\" in */config.json) python3 -c \"\nimport json, sys\nc = json.load(open('$f'))\nerrs = []\nif c.get('ow',0) < c.get('dw',0) + c.get('cw',0):\n    errs.append(f\\\"ow ({c['ow']}) must be >= dw+cw ({c['dw']}+{c['cw']}={c['dw']+c['cw']})\\\")\nif c.get('arch') not in (0,1):\n    errs.append(f\\\"arch must be 0 or 1, got {c.get('arch')}\\\")\nif c.get('taps') not in (4,8,12,16):\n    errs.append(f\\\"taps must be 4/8/12/16, got {c.get('taps')}\\\")\nfor k in ('dw','cw'):\n    v = c.get(k,0)\n    if not (4 <= v <= 32):\n        errs.append(f\\\"{k} must be 4-32, got {v}\\\")\nv = c.get('ow',0)\nif not (8 <= v <= 64):\n    errs.append(f\\\"ow must be 8-64, got {v}\\\")\nfor k in ('symm','reg_in','reg_out'):\n    v = c.get(k)\n    if v not in (0,1):\n        errs.append(f\\\"{k} must be 0 or 1, got {v}\\\")\nif errs:\n    msg = 'config.json validation FAILED: ' + '; '.join(errs)\n    json.dump({'hookSpecificOutput':{'hookEventName':'PostToolUse','additionalContext':msg}}, sys.stdout)\n    sys.exit(0)\n\" 2>/dev/null || true ;; *) ;; esac; }",
+            "timeout": 10,
+            "statusMessage": "Validating config.json..."
+          }
+        ]
+      }
+    ]
+  }
+}

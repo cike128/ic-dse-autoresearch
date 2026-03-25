@@ -431,6 +431,69 @@ def plot_transposed_levels(data, outdir):
     plt.close()
 
 
+def plot_adp(data, outdir):
+    """Area-Delay Product comparison: the real PPA metric."""
+    fig, axes = plt.subplots(1, 3, figsize=(16, 5.5))
+
+    specs = [
+        (4, 4, 4, '4-tap 4bit'),
+        (8, 8, 8, '8-tap 8bit'),
+        (16, 8, 8, '16-tap 8bit'),
+    ]
+
+    for ax, (taps, dw, cw, title) in zip(axes, specs):
+        groups = {}
+        for d in data:
+            if d['taps'] == taps and d['dw'] == dw and d.get('cw', d['dw']) == cw:
+                if d['arch'] == 0 and d['symm'] == 1:
+                    key = 'Direct+Symm'
+                elif d['arch'] == 0 and d['symm'] == 0:
+                    key = 'Direct'
+                elif d['arch'] == 1:
+                    key = 'Transposed'
+                else:
+                    continue
+                adp = d['cells'] * d['levels']
+                if key not in groups or adp < groups[key]['adp']:
+                    groups[key] = {'cells': d['cells'], 'levels': d['levels'], 'adp': adp}
+
+        if not groups:
+            continue
+
+        arch_order = ['Direct', 'Direct+Symm', 'Transposed']
+        colors_map = {'Direct': C_DIRECT, 'Direct+Symm': C_SYMM_RING, 'Transposed': C_TRANSP}
+        present = [a for a in arch_order if a in groups]
+        x = np.arange(len(present))
+
+        adps = [groups[a]['adp'] for a in present]
+        colors = [colors_map[a] for a in present]
+
+        bars = ax.bar(x, adps, color=colors, alpha=0.8, width=0.6)
+        for i, (a, bar) in enumerate(zip(present, bars)):
+            g = groups[a]
+            ax.text(i, g['adp'] + max(adps)*0.02,
+                    f"{g['cells']}×{g['levels']}\n={g['adp']:,}",
+                    ha='center', fontsize=8, fontweight='bold')
+
+        best = min(adps)
+        for i, adp in enumerate(adps):
+            if adp == best:
+                ax.scatter(i, adp * 0.95, marker='v', color=C_PARETO, s=80, zorder=5)
+
+        ax.set_xticks(x)
+        ax.set_xticklabels(present, fontsize=10)
+        ax.set_title(title, fontsize=13, fontweight='bold')
+        ax.set_ylabel('Area × Delay Product (lower=better)', fontsize=10)
+        ax.grid(axis='y', alpha=0.2)
+
+    fig.suptitle('Area-Delay Product (ADP): Who Wins When You Consider Both?',
+                 fontsize=14, fontweight='bold', y=1.02)
+    plt.tight_layout()
+    fig.savefig(os.path.join(outdir, 'adp_comparison.png'), dpi=180, bbox_inches='tight')
+    print(f"  ✓ adp_comparison.png")
+    plt.close()
+
+
 def print_summary(data):
     front = pareto_front(data)
     cells = [d['cells'] for d in data]
@@ -475,6 +538,7 @@ def main():
     plot_width_scaling(data, outdir)
     plot_asymmetric(data, outdir)
     plot_transposed_levels(data, outdir)
+    plot_adp(data, outdir)
     print(f"\nAll charts saved to {outdir}/")
 
 

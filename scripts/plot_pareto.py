@@ -367,7 +367,7 @@ def plot_asymmetric(data, outdir):
             ax1.text(i, c + 20, f'{c}', ha='center', fontsize=9, fontweight='bold')
         ax1.set_xlabel('Coefficient Width (cw)', fontsize=12)
         ax1.set_ylabel('Cell Count', fontsize=12)
-        ax1.set_title('Fixed dw=4: Widening cw is FREE\n(16-tap Direct+Symm)',
+        ax1.set_title('Fixed dw=4: Widening cw\n(16-tap Direct+Symm)',
                        fontsize=12, fontweight='bold')
 
     if pts_cw4:
@@ -378,10 +378,10 @@ def plot_asymmetric(data, outdir):
             ax2.text(i, c + 20, f'{c}', ha='center', fontsize=9, fontweight='bold')
         ax2.set_xlabel('Data Width (dw)', fontsize=12)
         ax2.set_ylabel('Cell Count', fontsize=12)
-        ax2.set_title('Fixed cw=4: Widening dw is EXPENSIVE\n(16-tap Direct+Symm)',
+        ax2.set_title('Fixed cw=4: Widening dw\n(16-tap Direct+Symm)',
                        fontsize=12, fontweight='bold')
 
-    fig.suptitle('Asymmetric Width Discovery — Coefficients Are Constants, Data Is Not',
+    fig.suptitle('DW vs CW Scaling — Same Multiplier Budget, Different Splits',
                  fontsize=14, fontweight='bold', y=1.02)
     plt.tight_layout()
     fig.savefig(os.path.join(outdir, 'asymmetric_discovery.png'), dpi=180, bbox_inches='tight')

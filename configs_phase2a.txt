@@ -1,0 +1,41 @@
+# Phase 2A: Fine-grained symmetric widths (arch=0, symm=1, tight ow=dw+cw)
+# taps=4 sweep
+{"arch":0,"taps":4,"dw":4,"cw":4,"ow":8,"symm":1,"reg_in":0,"reg_out":0}
+{"arch":0,"taps":4,"dw":5,"cw":5,"ow":10,"symm":1,"reg_in":0,"reg_out":0}
+{"arch":0,"taps":4,"dw":6,"cw":6,"ow":12,"symm":1,"reg_in":0,"reg_out":0}
+{"arch":0,"taps":4,"dw":7,"cw":7,"ow":14,"symm":1,"reg_in":0,"reg_out":0}
+{"arch":0,"taps":4,"dw":9,"cw":9,"ow":18,"symm":1,"reg_in":0,"reg_out":0}
+{"arch":0,"taps":4,"dw":10,"cw":10,"ow":20,"symm":1,"reg_in":0,"reg_out":0}
+{"arch":0,"taps":4,"dw":14,"cw":14,"ow":28,"symm":1,"reg_in":0,"reg_out":0}
+{"arch":0,"taps":4,"dw":20,"cw":20,"ow":40,"symm":1,"reg_in":0,"reg_out":0}
+{"arch":0,"taps":4,"dw":28,"cw":28,"ow":56,"symm":1,"reg_in":0,"reg_out":0}
+{"arch":0,"taps":4,"dw":32,"cw":32,"ow":64,"symm":1,"reg_in":0,"reg_out":0}
+# taps=8 sweep
+{"arch":0,"taps":8,"dw":4,"cw":4,"ow":8,"symm":1,"reg_in":0,"reg_out":0}
+{"arch":0,"taps":8,"dw":5,"cw":5,"ow":10,"symm":1,"reg_in":0,"reg_out":0}
+{"arch":0,"taps":8,"dw":6,"cw":6,"ow":12,"symm":1,"reg_in":0,"reg_out":0}
+{"arch":0,"taps":8,"dw":7,"cw":7,"ow":14,"symm":1,"reg_in":0,"reg_out":0}
+{"arch":0,"taps":8,"dw":9,"cw":9,"ow":18,"symm":1,"reg_in":0,"reg_out":0}
+{"arch":0,"taps":8,"dw":10,"cw":10,"ow":20,"symm":1,"reg_in":0,"reg_out":0}
+{"arch":0,"taps":8,"dw":14,"cw":14,"ow":28,"symm":1,"reg_in":0,"reg_out":0}
+{"arch":0,"taps":8,"dw":20,"cw":20,"ow":40,"symm":1,"reg_in":0,"reg_out":0}
+{"arch":0,"taps":8,"dw":28,"cw":28,"ow":56,"symm":1,"reg_in":0,"reg_out":0}
+{"arch":0,"taps":8,"dw":32,"cw":32,"ow":64,"symm":1,"reg_in":0,"reg_out":0}
+# taps=12 sweep
+{"arch":0,"taps":12,"dw":4,"cw":4,"ow":8,"symm":1,"reg_in":0,"reg_out":0}
+{"arch":0,"taps":12,"dw":6,"cw":6,"ow":12,"symm":1,"reg_in":0,"reg_out":0}
+{"arch":0,"taps":12,"dw":10,"cw":10,"ow":20,"symm":1,"reg_in":0,"reg_out":0}
+{"arch":0,"taps":12,"dw":14,"cw":14,"ow":28,"symm":1,"reg_in":0,"reg_out":0}
+{"arch":0,"taps":12,"dw":20,"cw":20,"ow":40,"symm":1,"reg_in":0,"reg_out":0}
+{"arch":0,"taps":12,"dw":28,"cw":28,"ow":56,"symm":1,"reg_in":0,"reg_out":0}
+# taps=16 sweep
+{"arch":0,"taps":16,"dw":4,"cw":4,"ow":8,"symm":1,"reg_in":0,"reg_out":0}
+{"arch":0,"taps":16,"dw":5,"cw":5,"ow":10,"symm":1,"reg_in":0,"reg_out":0}
+{"arch":0,"taps":16,"dw":6,"cw":6,"ow":12,"symm":1,"reg_in":0,"reg_out":0}
+{"arch":0,"taps":16,"dw":7,"cw":7,"ow":14,"symm":1,"reg_in":0,"reg_out":0}
+{"arch":0,"taps":16,"dw":9,"cw":9,"ow":18,"symm":1,"reg_in":0,"reg_out":0}
+{"arch":0,"taps":16,"dw":10,"cw":10,"ow":20,"symm":1,"reg_in":0,"reg_out":0}
+{"arch":0,"taps":16,"dw":14,"cw":14,"ow":28,"symm":1,"reg_in":0,"reg_out":0}
+{"arch":0,"taps":16,"dw":20,"cw":20,"ow":40,"symm":1,"reg_in":0,"reg_out":0}
+{"arch":0,"taps":16,"dw":28,"cw":28,"ow":56,"symm":1,"reg_in":0,"reg_out":0}
+{"arch":0,"taps":16,"dw":32,"cw":32,"ow":64,"symm":1,"reg_in":0,"reg_out":0}

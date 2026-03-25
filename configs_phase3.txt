@@ -1,0 +1,60 @@
+# Phase 3B: Transposed Form re-evaluation with tight ow
+# Symmetric widths
+{"arch":1,"taps":4,"dw":4,"cw":4,"ow":8,"symm":0,"reg_in":0,"reg_out":0}
+{"arch":1,"taps":8,"dw":4,"cw":4,"ow":8,"symm":0,"reg_in":0,"reg_out":0}
+{"arch":1,"taps":12,"dw":4,"cw":4,"ow":8,"symm":0,"reg_in":0,"reg_out":0}
+{"arch":1,"taps":16,"dw":4,"cw":4,"ow":8,"symm":0,"reg_in":0,"reg_out":0}
+{"arch":1,"taps":4,"dw":6,"cw":6,"ow":12,"symm":0,"reg_in":0,"reg_out":0}
+{"arch":1,"taps":8,"dw":6,"cw":6,"ow":12,"symm":0,"reg_in":0,"reg_out":0}
+{"arch":1,"taps":12,"dw":6,"cw":6,"ow":12,"symm":0,"reg_in":0,"reg_out":0}
+{"arch":1,"taps":16,"dw":6,"cw":6,"ow":12,"symm":0,"reg_in":0,"reg_out":0}
+{"arch":1,"taps":4,"dw":8,"cw":8,"ow":16,"symm":0,"reg_in":0,"reg_out":0}
+{"arch":1,"taps":8,"dw":8,"cw":8,"ow":16,"symm":0,"reg_in":0,"reg_out":0}
+{"arch":1,"taps":12,"dw":8,"cw":8,"ow":16,"symm":0,"reg_in":0,"reg_out":0}
+{"arch":1,"taps":4,"dw":10,"cw":10,"ow":20,"symm":0,"reg_in":0,"reg_out":0}
+{"arch":1,"taps":8,"dw":10,"cw":10,"ow":20,"symm":0,"reg_in":0,"reg_out":0}
+{"arch":1,"taps":16,"dw":10,"cw":10,"ow":20,"symm":0,"reg_in":0,"reg_out":0}
+{"arch":1,"taps":16,"dw":12,"cw":12,"ow":24,"symm":0,"reg_in":0,"reg_out":0}
+{"arch":1,"taps":8,"dw":12,"cw":12,"ow":24,"symm":0,"reg_in":0,"reg_out":0}
+{"arch":1,"taps":16,"dw":14,"cw":14,"ow":28,"symm":0,"reg_in":0,"reg_out":0}
+{"arch":1,"taps":16,"dw":16,"cw":16,"ow":32,"symm":0,"reg_in":0,"reg_out":0}
+{"arch":1,"taps":16,"dw":20,"cw":20,"ow":40,"symm":0,"reg_in":0,"reg_out":0}
+# Transposed asymmetric
+{"arch":1,"taps":8,"dw":8,"cw":4,"ow":12,"symm":0,"reg_in":0,"reg_out":0}
+{"arch":1,"taps":16,"dw":8,"cw":4,"ow":12,"symm":0,"reg_in":0,"reg_out":0}
+{"arch":1,"taps":16,"dw":4,"cw":8,"ow":12,"symm":0,"reg_in":0,"reg_out":0}
+{"arch":1,"taps":16,"dw":12,"cw":4,"ow":16,"symm":0,"reg_in":0,"reg_out":0}
+{"arch":1,"taps":16,"dw":4,"cw":12,"ow":16,"symm":0,"reg_in":0,"reg_out":0}
+{"arch":1,"taps":16,"dw":16,"cw":4,"ow":20,"symm":0,"reg_in":0,"reg_out":0}
+{"arch":1,"taps":16,"dw":4,"cw":16,"ow":20,"symm":0,"reg_in":0,"reg_out":0}
+{"arch":1,"taps":8,"dw":4,"cw":8,"ow":12,"symm":0,"reg_in":0,"reg_out":0}
+{"arch":1,"taps":8,"dw":4,"cw":12,"ow":16,"symm":0,"reg_in":0,"reg_out":0}
+{"arch":1,"taps":8,"dw":4,"cw":16,"ow":20,"symm":0,"reg_in":0,"reg_out":0}
+# Transposed with fine widths (5, 7, 9)
+{"arch":1,"taps":16,"dw":5,"cw":5,"ow":10,"symm":0,"reg_in":0,"reg_out":0}
+{"arch":1,"taps":16,"dw":7,"cw":7,"ow":14,"symm":0,"reg_in":0,"reg_out":0}
+{"arch":1,"taps":16,"dw":9,"cw":9,"ow":18,"symm":0,"reg_in":0,"reg_out":0}
+{"arch":1,"taps":8,"dw":5,"cw":5,"ow":10,"symm":0,"reg_in":0,"reg_out":0}
+{"arch":1,"taps":8,"dw":7,"cw":7,"ow":14,"symm":0,"reg_in":0,"reg_out":0}
+{"arch":1,"taps":8,"dw":9,"cw":9,"ow":18,"symm":0,"reg_in":0,"reg_out":0}
+# Phase 3A: Pareto densification - Direct Form with asymmetric (narrow dw exploiting constant coeff)
+{"arch":0,"taps":4,"dw":4,"cw":8,"ow":12,"symm":1,"reg_in":0,"reg_out":0}
+{"arch":0,"taps":4,"dw":4,"cw":12,"ow":16,"symm":1,"reg_in":0,"reg_out":0}
+{"arch":0,"taps":4,"dw":4,"cw":16,"ow":20,"symm":1,"reg_in":0,"reg_out":0}
+{"arch":0,"taps":4,"dw":6,"cw":4,"ow":10,"symm":1,"reg_in":0,"reg_out":0}
+{"arch":0,"taps":4,"dw":8,"cw":4,"ow":12,"symm":1,"reg_in":0,"reg_out":0}
+{"arch":0,"taps":12,"dw":4,"cw":8,"ow":12,"symm":1,"reg_in":0,"reg_out":0}
+{"arch":0,"taps":12,"dw":4,"cw":12,"ow":16,"symm":1,"reg_in":0,"reg_out":0}
+{"arch":0,"taps":12,"dw":4,"cw":16,"ow":20,"symm":1,"reg_in":0,"reg_out":0}
+{"arch":0,"taps":12,"dw":6,"cw":4,"ow":10,"symm":1,"reg_in":0,"reg_out":0}
+{"arch":0,"taps":12,"dw":8,"cw":4,"ow":12,"symm":1,"reg_in":0,"reg_out":0}
+{"arch":0,"taps":4,"dw":5,"cw":4,"ow":9,"symm":1,"reg_in":0,"reg_out":0}
+{"arch":0,"taps":8,"dw":5,"cw":4,"ow":9,"symm":1,"reg_in":0,"reg_out":0}
+{"arch":0,"taps":12,"dw":5,"cw":4,"ow":9,"symm":1,"reg_in":0,"reg_out":0}
+{"arch":0,"taps":16,"dw":5,"cw":4,"ow":9,"symm":1,"reg_in":0,"reg_out":0}
+{"arch":0,"taps":16,"dw":6,"cw":4,"ow":10,"symm":1,"reg_in":0,"reg_out":0}
+{"arch":0,"taps":8,"dw":6,"cw":4,"ow":10,"symm":1,"reg_in":0,"reg_out":0}
+{"arch":0,"taps":4,"dw":4,"cw":4,"ow":8,"symm":0,"reg_in":0,"reg_out":0}
+{"arch":0,"taps":8,"dw":4,"cw":4,"ow":8,"symm":0,"reg_in":0,"reg_out":0}
+{"arch":0,"taps":12,"dw":4,"cw":4,"ow":8,"symm":0,"reg_in":0,"reg_out":0}
+{"arch":0,"taps":16,"dw":4,"cw":4,"ow":8,"symm":0,"reg_in":0,"reg_out":0}

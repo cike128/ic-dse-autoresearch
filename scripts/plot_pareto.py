@@ -137,7 +137,10 @@ def plot_main(data, outdir):
         # Label the front
         for d in front:
             arch_s = "D" if d['arch'] == 0 else "T"
-            lbl = f"{arch_s}/{d['dw']}b"
+            if d.get('cw', d['dw']) != d['dw']:
+                lbl = f"{arch_s}/{d['dw']}x{d['cw']}"
+            else:
+                lbl = f"{arch_s}/{d['dw']}b"
             if d['symm']: lbl += "/S"
             ax.annotate(lbl, xy=(d['cells'], d['levels']),
                         xytext=(12, 8), textcoords='offset points',
@@ -324,11 +327,12 @@ def plot_width_scaling(data, outdir):
                     label=f'{alabel} {taps}T')
 
     # Quadratic reference
-    ref_base = min(d['cells'] for d in data
-                   if d['taps']==8 and d['dw']==8 and d['arch']==0 and d['symm']==0)
-    xr = np.linspace(8, 24, 50)
-    yr = ref_base * (xr / 8) ** 2
-    ax.plot(xr, yr, 'k:', alpha=0.25, linewidth=2, label='O(width²) reference')
+    ref_pts = [d for d in data if d['taps']==8 and d['dw']==8 and d['arch']==0 and d['symm']==0]
+    if ref_pts:
+        ref_base = min(d['cells'] for d in ref_pts)
+        xr = np.linspace(4, 32, 50)
+        yr = ref_base * (xr / 8) ** 2
+        ax.plot(xr, yr, 'k:', alpha=0.25, linewidth=2, label='O(width²) reference')
 
     ax.set_xlabel('Data Width (bits)', fontsize=12)
     ax.set_ylabel('Gate-level Cell Count (Area)', fontsize=12)
@@ -343,6 +347,90 @@ def plot_width_scaling(data, outdir):
     plt.close()
 
 
+def plot_asymmetric(data, outdir):
+    """Asymmetric dw/cw: the biggest surprise — narrow dw + wide cw costs almost nothing."""
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(14, 6))
+
+    # Left: taps=16 Direct Form, dw=4 with varying cw
+    pts_dw4 = [(d['cw'], d['cells'], d['levels']) for d in data
+               if d['arch'] == 0 and d['taps'] == 16 and d['dw'] == 4
+               and d['symm'] == 1 and d.get('cw', d['dw']) in [4, 8, 12, 16, 32]]
+    pts_cw4 = [(d['dw'], d['cells'], d['levels']) for d in data
+               if d['arch'] == 0 and d['taps'] == 16 and d.get('cw', d['dw']) == 4
+               and d['symm'] == 1 and d['dw'] in [4, 8, 12, 16, 24, 32]]
+
+    if pts_dw4:
+        pts_dw4.sort()
+        xs, cs, ls = zip(*pts_dw4)
+        ax1.bar([str(x) for x in xs], cs, color=C_DIRECT, alpha=0.8)
+        for i, (x, c, l) in enumerate(zip(xs, cs, ls)):
+            ax1.text(i, c + 20, f'{c}', ha='center', fontsize=9, fontweight='bold')
+        ax1.set_xlabel('Coefficient Width (cw)', fontsize=12)
+        ax1.set_ylabel('Cell Count', fontsize=12)
+        ax1.set_title('Fixed dw=4: Widening cw is FREE\n(16-tap Direct+Symm)',
+                       fontsize=12, fontweight='bold')
+
+    if pts_cw4:
+        pts_cw4.sort()
+        xs, cs, ls = zip(*pts_cw4)
+        ax2.bar([str(x) for x in xs], cs, color=C_TRANSP, alpha=0.8)
+        for i, (x, c, l) in enumerate(zip(xs, cs, ls)):
+            ax2.text(i, c + 20, f'{c}', ha='center', fontsize=9, fontweight='bold')
+        ax2.set_xlabel('Data Width (dw)', fontsize=12)
+        ax2.set_ylabel('Cell Count', fontsize=12)
+        ax2.set_title('Fixed cw=4: Widening dw is EXPENSIVE\n(16-tap Direct+Symm)',
+                       fontsize=12, fontweight='bold')
+
+    fig.suptitle('Asymmetric Width Discovery — Coefficients Are Constants, Data Is Not',
+                 fontsize=14, fontweight='bold', y=1.02)
+    plt.tight_layout()
+    fig.savefig(os.path.join(outdir, 'asymmetric_discovery.png'), dpi=180, bbox_inches='tight')
+    print(f"  ✓ asymmetric_discovery.png")
+    plt.close()
+
+
+def plot_transposed_levels(data, outdir):
+    """Transposed Form levels stay constant with taps — the key architectural insight."""
+    fig, ax = plt.subplots(figsize=(10, 6))
+
+    for dw, color, marker in [(4, '#22C55E', 'o'), (6, '#3B82F6', 's'),
+                                (8, '#A855F7', '^'), (10, '#EF4444', 'D')]:
+        # Transposed
+        pts_t = [(d['taps'], d['levels']) for d in data
+                 if d['arch'] == 1 and d['dw'] == dw and d.get('cw', d['dw']) == dw
+                 and d['symm'] == 0]
+        if len(pts_t) >= 2:
+            pts_t.sort()
+            xs, ys = zip(*pts_t)
+            ax.plot(xs, ys, color=color, marker=marker, markersize=8,
+                    linewidth=2.5, label=f'Transposed dw={dw}')
+
+        # Direct
+        pts_d = [(d['taps'], d['levels']) for d in data
+                 if d['arch'] == 0 and d['dw'] == dw and d.get('cw', d['dw']) == dw
+                 and d['symm'] == 1]
+        if len(pts_d) >= 2:
+            pts_d.sort()
+            xs, ys = zip(*pts_d)
+            ax.plot(xs, ys, color=color, marker=marker, markersize=8,
+                    linewidth=1.5, linestyle='--', alpha=0.6,
+                    label=f'Direct+Symm dw={dw}')
+
+    ax.set_xlabel('Number of Taps', fontsize=12)
+    ax.set_ylabel('Logic Levels (Delay Proxy)', fontsize=12)
+    ax.set_title('Transposed Form: Delay Independent of Filter Order\n'
+                 'Solid = Transposed, Dashed = Direct+Symm (tight ow)',
+                 fontsize=13, fontweight='bold', pad=12)
+    ax.set_xticks([4, 8, 12, 16])
+    ax.legend(fontsize=8.5, ncol=2, loc='upper left')
+    ax.grid(True, alpha=0.25)
+
+    plt.tight_layout()
+    fig.savefig(os.path.join(outdir, 'transposed_levels.png'), dpi=180, bbox_inches='tight')
+    print(f"  ✓ transposed_levels.png")
+    plt.close()
+
+
 def print_summary(data):
     front = pareto_front(data)
     cells = [d['cells'] for d in data]
@@ -353,12 +441,13 @@ def print_summary(data):
     print(f"{'='*65}")
     print(f"  Area:  {min(cells):,} – {max(cells):,} cells ({max(cells)/min(cells):.1f}x)")
     print(f"  Delay: {min(levels)} – {max(levels)} levels ({max(levels)/min(levels):.1f}x)")
-    print(f"\n  {'Arch':<12} {'Taps':>4} {'DW':>4} {'Symm':>5} {'Cells':>7} {'Levels':>7}")
-    print(f"  {'-'*12} {'-'*4} {'-'*4} {'-'*5} {'-'*7} {'-'*7}")
+    print(f"\n  {'Arch':<12} {'Taps':>4} {'DW':>4} {'CW':>4} {'Symm':>5} {'Cells':>7} {'Levels':>7}")
+    print(f"  {'-'*12} {'-'*4} {'-'*4} {'-'*4} {'-'*5} {'-'*7} {'-'*7}")
     for p in front:
         arch = "Direct" if p['arch'] == 0 else "Transposed"
         sym = "Yes" if p['symm'] else "No"
-        print(f"  {arch:<12} {p['taps']:>4} {p['dw']:>4} {sym:>5} {p['cells']:>7,} {p['levels']:>7}")
+        cw = p.get('cw', p['dw'])
+        print(f"  {arch:<12} {p['taps']:>4} {p['dw']:>4} {cw:>4} {sym:>5} {p['cells']:>7,} {p['levels']:>7}")
     print()
 
 
@@ -384,6 +473,8 @@ def main():
     plot_symm_impact(data, outdir)
     plot_arch_comparison(data, outdir)
     plot_width_scaling(data, outdir)
+    plot_asymmetric(data, outdir)
+    plot_transposed_levels(data, outdir)
     print(f"\nAll charts saved to {outdir}/")
 
 

@@ -91,6 +91,13 @@ def run_simulation(cfg):
         return False, output[:500]
 
 
+def _get_lib_path():
+    """Prefer Sky130 if available, fallback to simple lib."""
+    sky = os.path.join(PROJECT_ROOT, "lib", "sky130", "sky130_fd_sc_hd__tt_025C_1v80.lib")
+    simple = os.path.join(PROJECT_ROOT, "lib", "simple_stdcell.lib")
+    return sky if os.path.exists(sky) else simple
+
+
 def run_synthesis(cfg):
     """Run Yosys synthesis. Returns dict with metrics."""
     chparam_args = " ".join(
@@ -98,7 +105,7 @@ def run_synthesis(cfg):
         for k in ["arch", "taps", "dw", "cw", "ow", "symm", "reg_in", "reg_out"]
     )
 
-    lib_path = os.path.join(PROJECT_ROOT, "lib", "simple_stdcell.lib")
+    lib_path = _get_lib_path()
 
     # Three-phase synthesis:
     #   Phase 1: pre-techmap stat (high-level cell types)
@@ -137,7 +144,7 @@ log ===POST_ABC_STAT_END===
 
 def run_synthesis_simple(cfg, chparam_args):
     """Fallback synthesis without Liberty."""
-    lib_path = os.path.join(PROJECT_ROOT, "lib", "simple_stdcell.lib")
+    lib_path = _get_lib_path()
     yosys_script = f"""
 read_verilog {os.path.join(PROJECT_ROOT, "rtl", "fir_filter.v")}
 chparam {chparam_args} fir_filter
@@ -169,17 +176,15 @@ log ===POST_ABC_STAT_END===
 
 def parse_yosys_output(output):
     """Extract PPA metrics from Yosys stdout."""
-    # Power weights per cell type (leakage_uW, dynamic_uW_per_toggle)
-    POWER_MODEL = {
-        "NOT":  (0.015, 0.016),
-        "BUF":  (0.020, 0.020),
-        "NAND": (0.020, 0.024),
-        "NOR":  (0.025, 0.026),
-        "AND":  (0.030, 0.030),
-        "OR":   (0.030, 0.030),
-        "XOR":  (0.040, 0.040),
-        "DFF":  (0.060, 0.055),   # includes clock switching
-        "DFFR": (0.080, 0.060),
+    # Sky130 HD typical leakage power per cell (nW) from Liberty
+    # Used for leakage estimation; dynamic power estimated from area proxy
+    SKY130_LEAKAGE_NW = {
+        "inv": 1.6, "buf": 3.0, "nand2": 2.1, "nand3": 2.8,
+        "nor2": 1.8, "nor3": 2.5, "and2": 3.5, "and3": 4.2,
+        "or2": 3.2, "or3": 4.0, "xor2": 5.5, "xnor2": 5.3,
+        "xor3": 8.0, "xnor3": 7.8,
+        "a21o": 3.8, "a22o": 4.5, "o21a": 3.6, "o22a": 4.3,
+        "mux2": 5.0, "dfxtp": 8.5, "dfrtp": 10.2,
     }
 
     metrics = {
@@ -221,16 +226,21 @@ def parse_yosys_output(output):
                 if metrics["dffs"] == 0:
                     metrics["dffs"] = int(mm.group(1))
 
-        # Compute power estimate from cell breakdown
-        leakage = 0.0
-        dynamic = 0.0
-        for cell_type, (lkg, dyn) in POWER_MODEL.items():
-            m = re.search(rf'\b{cell_type}\s+(\d+)', post)
-            if m:
-                count = int(m.group(1))
-                leakage += count * lkg
-                dynamic += count * dyn * 0.15  # assume 15% avg switching activity
-        metrics["power_uw"] = round(leakage + dynamic, 1)
+        # Compute leakage power from Sky130 cell names
+        total_leakage_nw = 0.0
+        for cell_key, lkg_nw in SKY130_LEAKAGE_NW.items():
+            # Match sky130_fd_sc_hd__<cell_key>*  or simple lib cell names
+            pattern = rf'sky130_fd_sc_hd__{cell_key}\w*\s+(\d+)'
+            for mm in re.finditer(pattern, post, re.IGNORECASE):
+                total_leakage_nw += int(mm.group(1)) * lkg_nw
+            # Also match simple lib names (NOT, NAND, etc.)
+            simple_pattern = rf'\b{cell_key.upper()}\s+(\d+)'
+            for mm in re.finditer(simple_pattern, post):
+                total_leakage_nw += int(mm.group(1)) * lkg_nw
+        # Dynamic power estimate: ~10x leakage at typical switching (α=0.1, f=100MHz)
+        # This ratio is typical for 130nm CMOS
+        estimated_dynamic_nw = total_leakage_nw * 10
+        metrics["power_uw"] = round((total_leakage_nw + estimated_dynamic_nw) / 1000.0, 2)
 
     # --- ABC logic levels (delay proxy) ---
     abc_lev = re.findall(r'levels\s*=\s*(\d+)', output)

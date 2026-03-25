@@ -98,9 +98,12 @@ def run_synthesis(cfg):
         for k in ["arch", "taps", "dw", "cw", "ow", "symm", "reg_in", "reg_out"]
     )
 
-    # Two-phase synthesis:
-    #   Phase 1: read + elaborate + pre-techmap stat (high-level cell types)
-    #   Phase 2: full synth + ABC with print_stats (gate-level + logic depth)
+    lib_path = os.path.join(PROJECT_ROOT, "lib", "simple_stdcell.lib")
+
+    # Three-phase synthesis:
+    #   Phase 1: pre-techmap stat (high-level cell types)
+    #   Phase 2: ABC with print_stats (gate-level + logic depth)
+    #   Phase 3: Liberty-mapped stat (real area + cell breakdown for power)
     yosys_script = f"""
 read_verilog {os.path.join(PROJECT_ROOT, "rtl", "fir_filter.v")}
 chparam {chparam_args} fir_filter
@@ -110,10 +113,10 @@ log ===PRE_TECHMAP_STAT_BEGIN===
 stat
 log ===PRE_TECHMAP_STAT_END===
 techmap; opt
-dfflibmap -liberty /dev/null 2>/dev/null
-abc -script +strash;scorr;dc2;dretime;strash;&get,-n;&dch,-f;&nf;&put;print_stats
+dfflibmap -liberty {lib_path}
+abc -liberty {lib_path} -script +strash;scorr;dc2;dretime;strash;&get,-n;&dch,-f;&nf;&put;print_stats
 log ===POST_ABC_STAT_BEGIN===
-stat
+stat -liberty {lib_path}
 log ===POST_ABC_STAT_END===
 """
     script_path = os.path.join(PROJECT_ROOT, "build", "synth.ys")
@@ -133,7 +136,8 @@ log ===POST_ABC_STAT_END===
 
 
 def run_synthesis_simple(cfg, chparam_args):
-    """Fallback synthesis without dfflibmap."""
+    """Fallback synthesis without Liberty."""
+    lib_path = os.path.join(PROJECT_ROOT, "lib", "simple_stdcell.lib")
     yosys_script = f"""
 read_verilog {os.path.join(PROJECT_ROOT, "rtl", "fir_filter.v")}
 chparam {chparam_args} fir_filter
@@ -142,9 +146,10 @@ synth -top fir_filter -noabc
 stat
 log ===PRE_TECHMAP_STAT_END===
 synth -top fir_filter -flatten
-abc -script +strash;scorr;dc2;dretime;strash;&get,-n;&dch,-f;&nf;&put;print_stats
+dfflibmap -liberty {lib_path}
+abc -liberty {lib_path} -script +strash;scorr;dc2;dretime;strash;&get,-n;&dch,-f;&nf;&put;print_stats
 log ===POST_ABC_STAT_BEGIN===
-stat
+stat -liberty {lib_path}
 log ===POST_ABC_STAT_END===
 """
     script_path = os.path.join(PROJECT_ROOT, "build", "synth.ys")
@@ -164,13 +169,27 @@ log ===POST_ABC_STAT_END===
 
 def parse_yosys_output(output):
     """Extract PPA metrics from Yosys stdout."""
+    # Power weights per cell type (leakage_uW, dynamic_uW_per_toggle)
+    POWER_MODEL = {
+        "NOT":  (0.015, 0.016),
+        "BUF":  (0.020, 0.020),
+        "NAND": (0.020, 0.024),
+        "NOR":  (0.025, 0.026),
+        "AND":  (0.030, 0.030),
+        "OR":   (0.030, 0.030),
+        "XOR":  (0.040, 0.040),
+        "DFF":  (0.060, 0.055),   # includes clock switching
+        "DFFR": (0.080, 0.060),
+    }
+
     metrics = {
         "cells": 0,
         "levels": 0,
         "mults": 0,
         "dffs": 0,
         "adds": 0,
-        "wires": 0,
+        "area_um2": 0.0,
+        "power_uw": 0.0,
     }
 
     # --- Pre-techmap stats (high-level cell types) ---
@@ -180,41 +199,49 @@ def parse_yosys_output(output):
         pre = pre_match.group(1)
         m = re.search(r'\$mul\s+(\d+)', pre)
         if m: metrics["mults"] = int(m.group(1))
-        # Count all flip-flop types
         for ff_type in [r'\$dff', r'\$adff', r'\$sdff', r'\$dffe', r'\$adffe', r'\$sdffe']:
             m = re.search(ff_type + r'\s+(\d+)', pre)
             if m: metrics["dffs"] += int(m.group(1))
         m = re.search(r'\$add\s+(\d+)', pre)
         if m: metrics["adds"] = int(m.group(1))
 
-    # --- Post-ABC stats (gate-level) ---
+    # --- Post-ABC stats (Liberty-mapped) ---
     post_match = re.search(r'===POST_ABC_STAT_BEGIN===(.*?)===POST_ABC_STAT_END===',
                            output, re.DOTALL)
     if post_match:
         post = post_match.group(1)
         m = re.search(r'Number of cells:\s+(\d+)', post)
         if m: metrics["cells"] = int(m.group(1))
-        m = re.search(r'Number of wires:\s+(\d+)', post)
-        if m: metrics["wires"] = int(m.group(1))
-        # Also count DFFs from gate-level stats (look for $_DFF or $_DFFE patterns)
-        if metrics["dffs"] == 0:
-            for pattern in [r'\$_DFF\w*_\s+(\d+)', r'\$_DFFE\w*_\s+(\d+)']:
-                for mm in re.finditer(pattern, post):
-                    metrics["dffs"] += int(mm.group(1))
+        # Area from Liberty
+        m = re.search(r'Chip area.*?:\s+([\d.]+)', post)
+        if m: metrics["area_um2"] = float(m.group(1))
+        # DFF count from mapped netlist
+        for pattern in [r'DFFR?\s+(\d+)']:
+            for mm in re.finditer(pattern, post):
+                if metrics["dffs"] == 0:
+                    metrics["dffs"] = int(mm.group(1))
+
+        # Compute power estimate from cell breakdown
+        leakage = 0.0
+        dynamic = 0.0
+        for cell_type, (lkg, dyn) in POWER_MODEL.items():
+            m = re.search(rf'\b{cell_type}\s+(\d+)', post)
+            if m:
+                count = int(m.group(1))
+                leakage += count * lkg
+                dynamic += count * dyn * 0.15  # assume 15% avg switching activity
+        metrics["power_uw"] = round(leakage + dynamic, 1)
 
     # --- ABC logic levels (delay proxy) ---
-    # ABC print_stats: "nets = X  nodes = Y  levels = Z"
     abc_lev = re.findall(r'levels\s*=\s*(\d+)', output)
     if abc_lev:
         metrics["levels"] = int(abc_lev[-1])
-
-    # Fallback: "lev = N" from ABC optimization lines
     if metrics["levels"] == 0:
         abc_lev2 = re.findall(r'lev\s*=\s*(\d+)', output)
         if abc_lev2:
             metrics["levels"] = int(abc_lev2[-1])
 
-    # Fallback cells: if post-ABC section missing, use last Number of cells
+    # Fallback cells
     if metrics["cells"] == 0:
         all_cells = re.findall(r'Number of cells:\s+(\d+)', output)
         if all_cells:
@@ -255,7 +282,8 @@ def main():
         "levels": synth_metrics["levels"],
         "mults": synth_metrics["mults"],
         "dffs": synth_metrics["dffs"],
-        "adds": synth_metrics["adds"],
+        "area_um2": synth_metrics.get("area_um2", 0),
+        "power_uw": synth_metrics.get("power_uw", 0),
         "config": cfg,
     }
     print(json.dumps(result))

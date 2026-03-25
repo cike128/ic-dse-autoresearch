@@ -57,13 +57,14 @@ while IFS= read -r config_line; do
     if [[ "$PASSED" == "yes" ]]; then
         CELLS=$(echo "$RESULT" | python3 -c "import json,sys; print(json.load(sys.stdin)['cells'])")
         LEVELS=$(echo "$RESULT" | python3 -c "import json,sys; print(json.load(sys.stdin)['levels'])")
-        MULTS=$(echo "$RESULT" | python3 -c "import json,sys; print(json.load(sys.stdin)['mults'])")
+        AREA=$(echo "$RESULT" | python3 -c "import json,sys; print(json.load(sys.stdin).get('area_um2',0))")
+        POWER=$(echo "$RESULT" | python3 -c "import json,sys; print(json.load(sys.stdin).get('power_uw',0))")
         DFFS=$(echo "$RESULT" | python3 -c "import json,sys; print(json.load(sys.stdin)['dffs'])")
 
-        echo "PASS cells=$CELLS levels=$LEVELS"
+        echo "PASS cells=$CELLS levels=$LEVELS area=${AREA}um2 power=${POWER}uW"
 
         # Append to TSV
-        echo -e "${EXP_ID}\t${ARCH}\t${TAPS}\t${DW}\t${CW}\t${OW}\t${SYMM}\t${RI}\t${RO}\t${CELLS}\t${LEVELS}\t${MULTS}\t${DFFS}\tpass" >> "$TSV"
+        echo -e "${EXP_ID}\t${ARCH}\t${TAPS}\t${DW}\t${CW}\t${OW}\t${SYMM}\t${RI}\t${RO}\t${CELLS}\t${LEVELS}\t${AREA}\t${POWER}\t${DFFS}\tpass" >> "$TSV"
 
         PASS_COUNT=$((PASS_COUNT + 1))
     else

@@ -1,0 +1,213 @@
+/* Simple standard cell library for DSE demo
+ * Loosely based on typical 45nm generic library
+ * Area in um^2, timing in ns, power in uW @ 1GHz
+ * Relative values are realistic for architecture comparison
+ */
+
+library(simple_stdcell) {
+
+    delay_model : table_lookup;
+    time_unit : "1ns";
+    voltage_unit : "1V";
+    current_unit : "1uA";
+    capacitive_load_unit(1, pf);
+    leakage_power_unit : "1uW";
+
+    nom_voltage : 1.1;
+    nom_temperature : 25;
+    nom_process : 1;
+
+    default_cell_leakage_power : 0;
+    default_leakage_power_density : 0;
+
+    /* --- Inverter --- */
+    cell(BUF) {
+        area : 1.0;
+        cell_leakage_power : 0.02;
+        pin(A) { direction: input; capacitance: 0.01; }
+        pin(Y) { direction: output; function: "A";
+            timing() { related_pin: "A";
+                cell_rise(scalar) { values("0.05"); }
+                cell_fall(scalar) { values("0.05"); }
+                rise_transition(scalar) { values("0.03"); }
+                fall_transition(scalar) { values("0.03"); }
+            }
+            internal_power() { related_pin: "A";
+                rise_power(scalar) { values("0.010"); }
+                fall_power(scalar) { values("0.010"); }
+            }
+        }
+    }
+
+    cell(NOT) {
+        area : 0.8;
+        cell_leakage_power : 0.015;
+        pin(A) { direction: input; capacitance: 0.008; }
+        pin(Y) { direction: output; function: "!A";
+            timing() { related_pin: "A";
+                cell_rise(scalar) { values("0.04"); }
+                cell_fall(scalar) { values("0.04"); }
+                rise_transition(scalar) { values("0.02"); }
+                fall_transition(scalar) { values("0.02"); }
+            }
+            internal_power() { related_pin: "A";
+                rise_power(scalar) { values("0.008"); }
+                fall_power(scalar) { values("0.008"); }
+            }
+        }
+    }
+
+    cell(NAND) {
+        area : 1.0;
+        cell_leakage_power : 0.02;
+        pin(A) { direction: input; capacitance: 0.01; }
+        pin(B) { direction: input; capacitance: 0.01; }
+        pin(Y) { direction: output; function: "!(A*B)";
+            timing() { related_pin: "A B";
+                cell_rise(scalar) { values("0.05"); }
+                cell_fall(scalar) { values("0.06"); }
+                rise_transition(scalar) { values("0.03"); }
+                fall_transition(scalar) { values("0.03"); }
+            }
+            internal_power() { related_pin: "A B";
+                rise_power(scalar) { values("0.012"); }
+                fall_power(scalar) { values("0.012"); }
+            }
+        }
+    }
+
+    cell(NOR) {
+        area : 1.0;
+        cell_leakage_power : 0.025;
+        pin(A) { direction: input; capacitance: 0.01; }
+        pin(B) { direction: input; capacitance: 0.01; }
+        pin(Y) { direction: output; function: "!(A+B)";
+            timing() { related_pin: "A B";
+                cell_rise(scalar) { values("0.06"); }
+                cell_fall(scalar) { values("0.05"); }
+                rise_transition(scalar) { values("0.03"); }
+                fall_transition(scalar) { values("0.03"); }
+            }
+            internal_power() { related_pin: "A B";
+                rise_power(scalar) { values("0.013"); }
+                fall_power(scalar) { values("0.013"); }
+            }
+        }
+    }
+
+    cell(AND) {
+        area : 1.3;
+        cell_leakage_power : 0.03;
+        pin(A) { direction: input; capacitance: 0.01; }
+        pin(B) { direction: input; capacitance: 0.01; }
+        pin(Y) { direction: output; function: "(A*B)";
+            timing() { related_pin: "A B";
+                cell_rise(scalar) { values("0.07"); }
+                cell_fall(scalar) { values("0.07"); }
+                rise_transition(scalar) { values("0.04"); }
+                fall_transition(scalar) { values("0.04"); }
+            }
+            internal_power() { related_pin: "A B";
+                rise_power(scalar) { values("0.015"); }
+                fall_power(scalar) { values("0.015"); }
+            }
+        }
+    }
+
+    cell(OR) {
+        area : 1.3;
+        cell_leakage_power : 0.03;
+        pin(A) { direction: input; capacitance: 0.01; }
+        pin(B) { direction: input; capacitance: 0.01; }
+        pin(Y) { direction: output; function: "(A+B)";
+            timing() { related_pin: "A B";
+                cell_rise(scalar) { values("0.07"); }
+                cell_fall(scalar) { values("0.07"); }
+                rise_transition(scalar) { values("0.04"); }
+                fall_transition(scalar) { values("0.04"); }
+            }
+            internal_power() { related_pin: "A B";
+                rise_power(scalar) { values("0.015"); }
+                fall_power(scalar) { values("0.015"); }
+            }
+        }
+    }
+
+    cell(XOR) {
+        area : 2.0;
+        cell_leakage_power : 0.04;
+        pin(A) { direction: input; capacitance: 0.012; }
+        pin(B) { direction: input; capacitance: 0.012; }
+        pin(Y) { direction: output; function: "(A^B)";
+            timing() { related_pin: "A B";
+                cell_rise(scalar) { values("0.09"); }
+                cell_fall(scalar) { values("0.09"); }
+                rise_transition(scalar) { values("0.05"); }
+                fall_transition(scalar) { values("0.05"); }
+            }
+            internal_power() { related_pin: "A B";
+                rise_power(scalar) { values("0.020"); }
+                fall_power(scalar) { values("0.020"); }
+            }
+        }
+    }
+
+    cell(DFF) {
+        area : 4.0;
+        cell_leakage_power : 0.06;
+        ff(IQ, IQN) {
+            clocked_on: "CLK";
+            next_state: "D";
+        }
+        pin(D) { direction: input; capacitance: 0.01;
+            timing() { related_pin: "CLK";
+                setup_rising: 0.08;
+                hold_rising: 0.03;
+            }
+            internal_power() { related_pin: "CLK";
+                rise_power(scalar) { values("0.030"); }
+                fall_power(scalar) { values("0.030"); }
+            }
+        }
+        pin(CLK) { direction: input; clock: true; capacitance: 0.015;
+            internal_power() {
+                rise_power(scalar) { values("0.025"); }
+                fall_power(scalar) { values("0.025"); }
+            }
+        }
+        pin(Q) { direction: output; function: "IQ";
+            timing() { related_pin: "CLK";
+                cell_rise(scalar) { values("0.10"); }
+                cell_fall(scalar) { values("0.10"); }
+                rise_transition(scalar) { values("0.05"); }
+                fall_transition(scalar) { values("0.05"); }
+            }
+        }
+    }
+
+    cell(DFFR) {
+        area : 5.5;
+        cell_leakage_power : 0.08;
+        ff(IQ, IQN) {
+            clocked_on: "CLK";
+            next_state: "D";
+            clear: "!RST";
+        }
+        pin(D) { direction: input; capacitance: 0.01;
+            timing() { related_pin: "CLK";
+                setup_rising: 0.08;
+                hold_rising: 0.03;
+            }
+        }
+        pin(CLK) { direction: input; clock: true; capacitance: 0.015; }
+        pin(RST) { direction: input; capacitance: 0.01; }
+        pin(Q) { direction: output; function: "IQ";
+            timing() { related_pin: "CLK";
+                cell_rise(scalar) { values("0.12"); }
+                cell_fall(scalar) { values("0.12"); }
+                rise_transition(scalar) { values("0.06"); }
+                fall_transition(scalar) { values("0.06"); }
+            }
+        }
+    }
+}

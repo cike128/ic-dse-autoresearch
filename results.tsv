@@ -26,3 +26,4 @@ exp_id	arch	taps	dw	cw	ow	symm	reg_in	reg_out	cells	levels	mults	dffs	status	not
 25	0	4	4	8	12	1	0	0	83	14	0	32	pass	DF t4 dw4 cw8 symm
 26	0	4	4	12	16	1	0	0	83	14	0	32	pass	DF t4 dw4 cw12 symm (CW无效)
 27	1	16	4	4	8	0	0	0	594	16	0	228	pass	TF t16 dw4 cw4 (CW+OW effect)
+28	1	16	4	4	12	0	0	0	938	22	0	330	pass	TF t16 dw4 cw4 ow12 (OW driver)

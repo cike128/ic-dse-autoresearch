@@ -95,13 +95,25 @@ module fir_filter #(
         integer j;
 
         if (SYMM && (TAPS >= 4)) begin : g_symmetric
-            // Pre-add symmetric taps, then multiply by shared coeff
-            // Saves TAPS/2 multipliers at cost of TAPS/2 pre-adders
+            // Pipelined pre-add: register the symmetric sums to break
+            // the pre-add→mult critical path (saves ~3 levels vs combinational)
+            reg signed [DW:0] pre_add_r [0:TAPS/2-1];
+            integer pa;
+            always @(posedge clk or negedge rst_n) begin
+                if (!rst_n) begin
+                    for (pa = 0; pa < TAPS / 2; pa = pa + 1)
+                        pre_add_r[pa] <= {(DW+1){1'b0}};
+                end else if (vin) begin
+                    for (pa = 0; pa < TAPS / 2; pa = pa + 1)
+                        pre_add_r[pa] <= dl[pa] + dl[TAPS-1-pa];
+                end
+            end
+
+            // Multiply & accumulate from registered pre-adds
             always @(*) begin
                 acc = {OW{1'b0}};
-                for (j = 0; j < TAPS / 2; j = j + 1) begin
-                    acc = acc + (dl[j] + dl[TAPS-1-j]) * coeff[j];
-                end
+                for (j = 0; j < TAPS / 2; j = j + 1)
+                    acc = acc + pre_add_r[j] * coeff[j];
             end
         end else begin : g_full
             // Standard: one multiplier per tap
@@ -183,7 +195,9 @@ module fir_filter #(
     //------------------------------------------------------------------------
     // Valid Pipeline
     //------------------------------------------------------------------------
-    localparam LATENCY = REG_IN + REG_OUT;
+    // ARCH=0 with SYMM has pipelined pre-add (+1 cycle)
+    localparam PIPE_LAT = (ARCH == 0 && SYMM && (TAPS >= 4)) ? 1 : 0;
+    localparam LATENCY = REG_IN + REG_OUT + PIPE_LAT;
 
     generate if (LATENCY == 0) begin : g_vlat0
         assign valid_o = valid_i;

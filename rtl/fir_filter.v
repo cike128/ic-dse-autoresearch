@@ -91,7 +91,9 @@ module fir_filter #(
         end
 
         // --- Multiply & Accumulate ---
-        reg signed [OW-1:0] acc;
+        // Internal precision: DW+CW-2 avoids oversized multiply/adder
+        localparam IW = DW + CW - 2;
+        reg signed [IW-1:0] acc;
         integer j;
 
         if (SYMM && (TAPS >= 4)) begin : g_symmetric
@@ -109,9 +111,9 @@ module fir_filter #(
                 end
             end
 
-            // Multiply & accumulate from registered pre-adds
+            // Multiply & accumulate at reduced precision
             always @(*) begin
-                acc = {OW{1'b0}};
+                acc = {IW{1'b0}};
                 for (j = 0; j < TAPS / 2; j = j + 1)
                     acc = acc + pre_add_r[j] * coeff[j];
             end
@@ -125,7 +127,7 @@ module fir_filter #(
             end
         end
 
-        assign result = acc;
+        assign result = {{(OW-IW){acc[IW-1]}}, acc};
 
     end else begin : g_transposed_form
         //====================================================================

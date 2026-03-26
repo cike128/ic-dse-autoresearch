@@ -97,12 +97,12 @@ module fir_filter #(
         if (SYMM && (TAPS >= 4)) begin : g_symmetric
             // Pipelined pre-add: register the symmetric sums to break
             // the pre-add→mult critical path (saves ~3 levels vs combinational)
-            reg signed [DW:0] pre_add_r [0:TAPS/2-1];
+            reg signed [DW-1:0] pre_add_r [0:TAPS/2-1];
             integer pa;
             always @(posedge clk or negedge rst_n) begin
                 if (!rst_n) begin
                     for (pa = 0; pa < TAPS / 2; pa = pa + 1)
-                        pre_add_r[pa] <= {(DW+1){1'b0}};
+                        pre_add_r[pa] <= {DW{1'b0}};
                 end else if (vin) begin
                     for (pa = 0; pa < TAPS / 2; pa = pa + 1)
                         pre_add_r[pa] <= dl[pa] + dl[TAPS-1-pa];

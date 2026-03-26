@@ -122,11 +122,27 @@ module fir_filter #(
         //   Critical path = 1 multiplier + 1 adder (constant, independent of TAPS)
         //====================================================================
 
-        // --- Products (all taps, broadcast input) ---
+        // --- Products: SYMM exploits c[k]=c[TAPS-1-k] for half the mults ---
         wire signed [OW-1:0] p [0:TAPS-1];
         genvar k;
-        for (k = 0; k < TAPS; k = k + 1) begin : g_mult
-            assign p[k] = din * coeff[k];
+
+        if (SYMM && (TAPS >= 4)) begin : g_symm_mult
+            // Only TAPS/2 unique products; mirror for the rest
+            wire signed [OW-1:0] q [0:TAPS/2-1];
+            for (k = 0; k < TAPS/2; k = k + 1) begin : g_umult
+                assign q[k] = din * coeff[k];
+            end
+            for (k = 0; k < TAPS; k = k + 1) begin : g_map
+                if (k < TAPS/2) begin : g_lo
+                    assign p[k] = q[k];
+                end else begin : g_hi
+                    assign p[k] = q[TAPS-1-k];
+                end
+            end
+        end else begin : g_full_mult
+            for (k = 0; k < TAPS; k = k + 1) begin : g_mult
+                assign p[k] = din * coeff[k];
+            end
         end
 
         // --- Register chain ---

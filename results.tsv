@@ -8,3 +8,4 @@ exp_id	arch	taps	dw	cw	ow	symm	reg_in	reg_out	cells	levels	mults	dffs	status	not
 7	0	8	8	8	16	0	0	0	496	31	0	128	pass	DF taps=8
 8	0	16	8	8	16	0	0	0	1398	42	0	256	pass	DF taps=16
 9	0	16	8	8	16	1	0	0	1089	41	0	256	pass	DF t16 symm
+10	0	8	8	8	16	1	0	0	419	32	0	128	pass	DF t8 symm

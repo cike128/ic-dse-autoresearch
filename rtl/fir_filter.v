@@ -119,18 +119,15 @@ module fir_filter #(
 
     end else begin : g_transposed_form
         //====================================================================
-        // TRANSPOSED FORM
-        //   Structure: x->[broadcast multiply]->[add+register chain]->y
-        //   Critical path = 1 multiplier + 1 adder (constant, independent of TAPS)
+        // TRANSPOSED FORM with IW-narrowed datapath
         //====================================================================
+        localparam IW_T = DW + CW - 5;
 
-        // --- Products: SYMM exploits c[k]=c[TAPS-1-k] for half the mults ---
-        wire signed [OW-1:0] p [0:TAPS-1];
+        wire signed [IW_T-1:0] p [0:TAPS-1];
         genvar k;
 
         if (SYMM && (TAPS >= 4)) begin : g_symm_mult
-            // Only TAPS/2 unique products; mirror for the rest
-            wire signed [OW-1:0] q [0:TAPS/2-1];
+            wire signed [IW_T-1:0] q [0:TAPS/2-1];
             for (k = 0; k < TAPS/2; k = k + 1) begin : g_umult
                 assign q[k] = din * coeff[k];
             end
@@ -147,14 +144,12 @@ module fir_filter #(
             end
         end
 
-        // --- Register chain ---
-        reg signed [OW-1:0] chain [0:TAPS-2];
+        reg signed [IW_T-1:0] chain [0:TAPS-2];
         integer m;
-
         always @(posedge clk or negedge rst_n) begin
             if (!rst_n) begin
                 for (m = 0; m < TAPS - 1; m = m + 1)
-                    chain[m] <= {OW{1'b0}};
+                    chain[m] <= {IW_T{1'b0}};
             end else if (vin) begin
                 chain[TAPS-2] <= p[TAPS-1];
                 for (m = 0; m < TAPS - 2; m = m + 1)
@@ -162,7 +157,9 @@ module fir_filter #(
             end
         end
 
-        assign result = p[0] + chain[0];
+        wire signed [IW_T-1:0] res_t;
+        assign res_t = p[0] + chain[0];
+        assign result = {{(OW-IW_T){res_t[IW_T-1]}}, res_t};
 
     end endgenerate
 

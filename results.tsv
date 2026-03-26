@@ -12,3 +12,4 @@ exp_id	arch	taps	dw	cw	ow	symm	reg_in	reg_out	cells	levels	mults	dffs	status	not
 11	0	16	8	8	16	1	0	1	1106	41	0	273	pass	DF t16 symm reg_out
 12	0	16	8	8	16	1	1	1	1115	41	0	282	pass	DF t16 symm both regs
 13	0	8	16	16	32	0	0	0	965	42	0	256	pass	DF t8 16-bit
+14	0	8	16	16	32	1	0	0	833	48	0	256	pass	DF t8 16b symm

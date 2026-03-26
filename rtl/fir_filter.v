@@ -75,24 +75,25 @@ module fir_filter #(
         //   Structure: x->[delay line]->[multiply]->[accumulate]->y
         //====================================================================
 
-        // --- Delay line (shift register) ---
-        reg signed [DW-1:0] dl [0:TAPS-1];
+        // Internal precision for all datapath
+        localparam IW = DW + CW - 5;
+
+        // --- Delay line (shift register, truncated to IW bits) ---
+        reg signed [IW-1:0] dl [0:TAPS-1];
         integer i;
 
         always @(posedge clk or negedge rst_n) begin
             if (!rst_n) begin
                 for (i = 0; i < TAPS; i = i + 1)
-                    dl[i] <= {DW{1'b0}};
+                    dl[i] <= {IW{1'b0}};
             end else if (vin) begin
-                dl[0] <= din;
+                dl[0] <= din[IW-1:0];
                 for (i = 1; i < TAPS; i = i + 1)
                     dl[i] <= dl[i-1];
             end
         end
 
         // --- Multiply & Accumulate ---
-        // Internal precision: DW+CW-2 avoids oversized multiply/adder
-        localparam IW = DW + CW - 5;
         reg signed [IW-1:0] acc;
         integer j;
 

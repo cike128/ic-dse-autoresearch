@@ -92,7 +92,7 @@ module fir_filter #(
 
         // --- Multiply & Accumulate ---
         // Internal precision: DW+CW-2 avoids oversized multiply/adder
-        localparam IW = DW + CW - 4;
+        localparam IW = DW + CW - 5;
         reg signed [IW-1:0] acc;
         integer j;
 

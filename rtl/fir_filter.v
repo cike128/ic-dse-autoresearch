@@ -5,8 +5,19 @@
 //   ARCH=0 : Direct Form   — delay line + parallel multiply + adder chain
 //   ARCH=1 : Transposed Form — broadcast multiply + register chain
 //
-// Coefficients are INPUT PORTS (runtime-configurable), not hardcoded.
-// This ensures CW genuinely affects synthesized multiplier size.
+// DSE-relevant parameters:
+//   TAPS    : filter order      (area ∝ TAPS, quality ∝ TAPS)
+//   DW/CW   : data/coeff width  (area ∝ width², delay ∝ width)
+//   OW      : output width      (precision vs area)
+//   SYMM    : exploit symmetric coefficients (halves multipliers)
+//   REG_IN  : input register    (timing help, +1 latency)
+//   REG_OUT : output register   (timing help, +1 latency)
+//
+// Coefficients: triangular window — h[k] = min(k+1, TAPS-k)
+//   Always symmetric → SYMM optimization always valid
+//
+// Author : Auto-generated for IC DSE AutoResearch demo
+// License: MIT
 //============================================================================
 
 module fir_filter #(
@@ -19,25 +30,29 @@ module fir_filter #(
     parameter REG_IN  = 0,      // 1: Register input stage
     parameter REG_OUT = 0       // 1: Register output stage
 )(
-    input  wire                        clk,
-    input  wire                        rst_n,
-    input  wire                        valid_i,
-    input  wire signed [DW-1:0]        data_i,
-    input  wire [TAPS*CW-1:0]         coeff_flat,  // flattened coeff array
-    output wire                        valid_o,
-    output wire signed [OW-1:0]        data_o
+    input  wire                    clk,
+    input  wire                    rst_n,
+    input  wire                    valid_i,
+    input  wire signed [DW-1:0]    data_i,
+    output wire                    valid_o,
+    output wire signed [OW-1:0]    data_o
 );
 
     //------------------------------------------------------------------------
-    // Unpack flattened coefficient bus into array
+    // Coefficient Function — triangular window (always symmetric)
+    //   TAPS=4  : [1, 2, 2, 1]
+    //   TAPS=8  : [1, 2, 3, 4, 4, 3, 2, 1]
+    //   TAPS=16 : [1, 2, 3, ..., 8, 8, ..., 3, 2, 1]
     //------------------------------------------------------------------------
-    wire signed [CW-1:0] coeff [0:TAPS-1];
-    genvar ci;
-    generate
-        for (ci = 0; ci < TAPS; ci = ci + 1) begin : g_unpack
-            assign coeff[ci] = coeff_flat[ci*CW +: CW];
+    function signed [CW-1:0] coeff;
+        input integer k;
+        begin
+            if (k < TAPS / 2)
+                coeff = k + 1;
+            else
+                coeff = TAPS - k;
         end
-    endgenerate
+    endfunction
 
     //------------------------------------------------------------------------
     // Optional Input Register
@@ -72,94 +87,97 @@ module fir_filter #(
     generate if (ARCH == 0) begin : g_direct_form
         //====================================================================
         // DIRECT FORM
-        //   Structure: x->[delay line]->[multiply]->[accumulate]->y
+        //   Structure: x→[delay line]→[multiply]→[accumulate]→y
+        //   Pros: straightforward, easy to understand
+        //   Cons: long combinational path through adder chain
         //====================================================================
 
-        // Internal precision for all datapath
-        localparam IW = DW + CW - 5;
-
-        // --- Delay line (shift register, truncated to IW bits) ---
-        reg signed [IW-1:0] dl [0:TAPS-1];
+        // --- Delay line (shift register) ---
+        reg signed [DW-1:0] dl [0:TAPS-1];
         integer i;
 
         always @(posedge clk or negedge rst_n) begin
             if (!rst_n) begin
                 for (i = 0; i < TAPS; i = i + 1)
-                    dl[i] <= {IW{1'b0}};
+                    dl[i] <= {DW{1'b0}};
             end else if (vin) begin
-                dl[0] <= din[IW-1:0];
+                dl[0] <= din;
                 for (i = 1; i < TAPS; i = i + 1)
                     dl[i] <= dl[i-1];
             end
         end
 
         // --- Multiply & Accumulate ---
-        reg signed [IW-1:0] acc;
+        reg signed [OW-1:0] acc;
         integer j;
 
         if (SYMM && (TAPS >= 4)) begin : g_symmetric
-            // Combinational pre-add + multiply at IW precision
-            // With IW=3, the pre-add+mult+accum chain is very short
+            //----------------------------------------------------------------
+            // Symmetric optimization:
+            //   Pre-add dl[k] + dl[TAPS-1-k], then multiply by shared coeff
+            //   Saves TAPS/2 multipliers at cost of TAPS/2 pre-adders
+            //----------------------------------------------------------------
             always @(*) begin
-                acc = {IW{1'b0}};
-                for (j = 0; j < TAPS / 2; j = j + 1)
-                    acc = acc + (dl[j] + dl[TAPS-1-j]) * coeff[j];
+                acc = {OW{1'b0}};
+                for (j = 0; j < TAPS / 2; j = j + 1) begin
+                    acc = acc + (dl[j] + dl[TAPS-1-j]) * coeff(j);
+                end
             end
         end else begin : g_full
+            //----------------------------------------------------------------
             // Standard: one multiplier per tap
+            //----------------------------------------------------------------
             always @(*) begin
                 acc = {OW{1'b0}};
                 for (j = 0; j < TAPS; j = j + 1) begin
-                    acc = acc + dl[j] * coeff[j];
+                    acc = acc + dl[j] * coeff(j);
                 end
             end
         end
 
-        assign result = {{(OW-IW){acc[IW-1]}}, acc};
+        assign result = acc;
 
     end else begin : g_transposed_form
         //====================================================================
-        // TRANSPOSED FORM with IW-narrowed datapath
+        // TRANSPOSED FORM
+        //   Structure: x→[broadcast multiply]→[add+register chain]→y
+        //   Pros: critical path = 1 multiplier + 1 adder (constant)
+        //   Cons: all multipliers switch every cycle (higher power)
+        //
+        //   x[n]──┬─────┬─────┬─── ... ──┐
+        //         │     │     │           │
+        //       ×h[0] ×h[1] ×h[2]     ×h[N-1]
+        //         │     │     │           │
+        //         ▼     ▼     ▼           ▼
+        //   y ← (+) ← D ← (+) ← D ← (+) ← D ←
         //====================================================================
-        localparam IW_T = DW + CW - 5;
 
-        wire signed [IW_T-1:0] p [0:TAPS-1];
+        // --- Products (all taps, broadcast input) ---
+        wire signed [OW-1:0] p [0:TAPS-1];
         genvar k;
-
-        if (SYMM && (TAPS >= 4)) begin : g_symm_mult
-            wire signed [IW_T-1:0] q [0:TAPS/2-1];
-            for (k = 0; k < TAPS/2; k = k + 1) begin : g_umult
-                assign q[k] = din * coeff[k];
-            end
-            for (k = 0; k < TAPS; k = k + 1) begin : g_map
-                if (k < TAPS/2) begin : g_lo
-                    assign p[k] = q[k];
-                end else begin : g_hi
-                    assign p[k] = q[TAPS-1-k];
-                end
-            end
-        end else begin : g_full_mult
-            for (k = 0; k < TAPS; k = k + 1) begin : g_mult
-                assign p[k] = din * coeff[k];
-            end
+        for (k = 0; k < TAPS; k = k + 1) begin : g_mult
+            assign p[k] = din * coeff(k);
         end
 
-        reg signed [IW_T-1:0] chain [0:TAPS-2];
+        // --- Register chain ---
+        reg signed [OW-1:0] chain [0:TAPS-2];
         integer m;
+
         always @(posedge clk or negedge rst_n) begin
             if (!rst_n) begin
                 for (m = 0; m < TAPS - 1; m = m + 1)
-                    chain[m] <= {IW_T{1'b0}};
+                    chain[m] <= {OW{1'b0}};
             end else if (vin) begin
+                // Last register: just the last product
                 chain[TAPS-2] <= p[TAPS-1];
+                // Other registers: product + downstream register
                 for (m = 0; m < TAPS - 2; m = m + 1)
                     chain[m] <= p[m+1] + chain[m+1];
             end
         end
 
-        wire signed [IW_T-1:0] res_t;
-        assign res_t = p[0] + chain[0];
-        assign result = {{(OW-IW_T){res_t[IW_T-1]}}, res_t};
+        // Output: first product + first register
+        assign result = p[0] + chain[0];
 
     end endgenerate
 
@@ -180,8 +198,11 @@ module fir_filter #(
     end endgenerate
 
     //------------------------------------------------------------------------
-    // Valid Pipeline
+    // Valid Pipeline — delay valid_i by total latency
     //------------------------------------------------------------------------
+    // Direct form internal latency: 0 (combinational output)
+    // Transposed form internal latency: 0 (combinational at sum point)
+    // Additional: REG_IN + REG_OUT
     localparam LATENCY = REG_IN + REG_OUT;
 
     generate if (LATENCY == 0) begin : g_vlat0

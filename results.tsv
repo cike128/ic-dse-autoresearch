@@ -1,1 +1,2 @@
 exp_id	arch	taps	dw	cw	ow	symm	reg_in	reg_out	cells	levels	mults	dffs	status	notes
+1	1	4	4	4	8	0	0	0	93	12	0	34	pass	TF baseline minimal

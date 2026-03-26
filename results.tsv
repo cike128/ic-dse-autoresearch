@@ -6,3 +6,4 @@ exp_id	arch	taps	dw	cw	ow	symm	reg_in	reg_out	cells	levels	mults	dffs	status	not
 8	0	8	16	16	32	0	0	0	965	42	0	256	pass-nonpareto	DF t8 16-bit, area explodes
 9	1	4	4	4	8	0	0	0	93	12	0	34	pass	TF t4 min — dominates all
 10	0	4	4	4	8	0	0	0	85	15	0	32	pass	DF t4 min — fewer cells, more levels than TF
+11	0	4	4	4	8	1	0	0	83	14	0	32	pass	DF+symm t4 min — dominates exp-10

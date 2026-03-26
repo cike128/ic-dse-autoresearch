@@ -3,3 +3,5 @@ exp_id	arch	taps	dw	cw	ow	symm	reg_in	reg_out	cells	levels	mults	dffs	status	not
 3	0	8	8	8	16	1	0	0	419	32	0	128	pass	DF+symm -15% cells +1 level
 4	0	4	8	8	16	0	0	0	161	23	0	64	pass	DF t4 halved taps, big win
 7	0	8	4	4	8	0	0	0	245	21	0	64	pass	DF t8 narrow, fewer levels than t4-wide
+8	0	8	16	16	32	0	0	0	965	42	0	256	pass-nonpareto	DF t8 16-bit, area explodes
+9	1	4	4	4	8	0	0	0	93	12	0	34	pass	TF t4 min — dominates all

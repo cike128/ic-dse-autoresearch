@@ -7,3 +7,10 @@ exp_id	arch	taps	dw	cw	ow	symm	reg_in	reg_out	cells	levels	mults	dffs	status	not
 9	1	4	4	4	8	0	0	0	93	12	0	34	pass	TF t4 min — dominates all
 10	0	4	4	4	8	0	0	0	85	15	0	32	pass	DF t4 min — fewer cells, more levels than TF
 11	0	4	4	4	8	1	0	0	83	14	0	32	pass	DF+symm t4 min — dominates exp-10
+12	1	8	4	4	8	0	0	0	260	15	0	100	pass-nonpareto	TF t8 levels=15
+13	1	4	4	4	8	0	0	1	102	12	0	43	pass-nonpareto	TF+reg_out: +10% cells overhead
+14	0	4	4	4	8	1	0	1	91	14	0	40	pass-nonpareto	DF+symm+reg_out: +10% cells overhead
+15	0	4	8	4	12	1	0	0	156	21	0	64	pass-nonpareto	dw 4→8: +88% cells +50% levels
+16	0	4	4	8	12	1	0	0	83	14	0	32	pass-nonpareto	cw 4→8: zero cost (constant folding)
+17	1	12	4	4	8	0	0	0	434	15	0	164	pass-nonpareto	TF t12: levels flat at 15
+18	1	16	4	4	8	0	0	0	594	16	0	228	pass-nonpareto	TF t16: levels=16, near-flat confirmed

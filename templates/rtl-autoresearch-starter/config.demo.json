@@ -1,0 +1,37 @@
+{
+  "schema_version": 1,
+  "max_trials": 4,
+  "max_no_improvement": 3,
+  "max_wall_seconds": 300,
+  "command_timeout_seconds": 30,
+  "agent_timeout_seconds": 60,
+  "min_improvement": 1,
+  "objective": "generic_cells",
+  "limits": {
+    "generic_cells": {
+      "min": 1,
+      "max": 10000
+    }
+  },
+  "required_checks": [
+    "simulation",
+    "equivalence",
+    "synthesis"
+  ],
+  "agent_command": [
+    "{python}",
+    "{root}/agent.py",
+    "--mode",
+    "demo"
+  ],
+  "evaluator_command": [
+    "{python}",
+    "{root}/verify.py",
+    "--candidate",
+    "{candidate}",
+    "--out",
+    "{out}",
+    "--timeout",
+    "{timeout}"
+  ]
+}
